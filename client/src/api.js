@@ -42,12 +42,12 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const sentToken = error.config?.headers?.Authorization;
+    if (error.response?.status === 401 && sentToken && sentToken === `Bearer ${getStoredToken()}`) {
       clearAuthSession();
 
-      if (window.location.pathname !== '/login') {
-        window.location.assign('/login');
-      }
+      const next = window.location.hash === '#/history' ? '/history' : '/';
+      window.location.replace(`#/login?expired=1&next=${next}`);
     }
 
     return Promise.reject(error);

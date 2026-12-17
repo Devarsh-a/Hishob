@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Form, Input, message } from "antd";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { isAuthenticated, setAuthSession } from "../auth";
 import Loading from "../components/loading";
@@ -8,6 +8,8 @@ import Loading from "../components/loading";
 const Login = ({ theme, toggleTheme }) => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const destination = params.get('next') === '/history' ? '/history' : '/';
   const [messageApi, messageContextHolder] = message.useMessage();
 
   const submitHandler = async (values) => {
@@ -17,7 +19,7 @@ const Login = ({ theme, toggleTheme }) => {
       setLoading(false);
       setAuthSession({ user: data.user, token: data.token });
       messageApi.success(`Welcome back, ${data.user.name || data.user.email}`);
-      navigate("/");
+      navigate(destination, { replace: true });
     } catch (error) {
       setLoading(false);
       messageApi.error(error.response?.data?.message || "Unable to log in with those details");
@@ -30,9 +32,9 @@ const Login = ({ theme, toggleTheme }) => {
 
   useEffect(() => {
     if (isAuthenticated()) {
-      navigate("/");
+      navigate(destination, { replace: true });
     }
-  }, [navigate]);
+  }, [navigate, destination]);
   return (
       <div className="auth-page">
         {messageContextHolder}
@@ -58,8 +60,8 @@ const Login = ({ theme, toggleTheme }) => {
 
           <section className="auth-card__form">
             <h2>Login</h2>
-            <p className="auth-card__form-copy">Use your account details to continue to Hishob.</p>
-            <Form layout="vertical" onFinish={submitHandler} onFinishFailed={onFinishFailed} autoComplete="off">
+            <p className="auth-card__form-copy">{params.has('expired') ? 'Your session ended. Sign in again to continue.' : 'Use your account details to continue to Hishob.'}</p>
+            <Form layout="vertical" onFinish={submitHandler} onFinishFailed={onFinishFailed} autoComplete="on">
               <Form.Item
                 label="Email"
                 name="email"
@@ -68,14 +70,14 @@ const Login = ({ theme, toggleTheme }) => {
                   { type: "email", message: "Enter a valid email address" },
                 ]}
               >
-                <Input type="email" placeholder="name@example.com" size="large" />
+                <Input autoFocus autoComplete="username" type="email" placeholder="name@example.com" size="large" />
               </Form.Item>
               <Form.Item
                 label="Password"
                 name="password"
                 rules={[{ required: true, message: "Password is required" }]}
               >
-                <Input.Password placeholder="Enter your password" size="large" />
+                <Input.Password autoComplete="current-password" placeholder="Enter your password" size="large" />
               </Form.Item>
               <button className="auth-card__submit" type="submit">
                 Login

@@ -2,7 +2,8 @@ const mongoose=require('mongoose')
 const color=require('colors')
 const conectdb = async()=>{
     try {
-        if (!process.env.MONGODB_URL) {
+        const url = process.env.MONGODB_URL || process.env.MONGODB_URI;
+        if (!url) {
             throw new Error('MONGODB_URL is required.');
         }
 
@@ -10,7 +11,7 @@ const conectdb = async()=>{
             return mongoose.connection;
         }
 
-        await mongoose.connect(process.env.MONGODB_URL, {
+        await mongoose.connect(url, {
             serverSelectionTimeoutMS: 5000,
         })
         console.log(`server running on port ${mongoose.connection.host}`.bgCyan);

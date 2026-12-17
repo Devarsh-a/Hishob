@@ -25,13 +25,28 @@ models/                   Mongoose schemas
 middleware/               Express middleware
 ```
 
-## Environment Variables
+## First run
 
-Copy `.env.example` (or create a `.env` file):
+Run `npm run setup` in the project root to generate a random JWT signing
+secret once. It keeps any existing secret. Add your MongoDB connection
+string to the root `.env` file alongside the generated line.
 
 ```
+MONGODB_URL=<your_mongodb_uri>
 PORT=5000
-CLIENT_ORIGIN=http://localhost:3000
-MONGODB_URI=<your_mongodb_uri>
-JWT_SECRET=<your_jwt_secret>
+JWT_EXPIRES_IN=7d
 ```
+
+The port and session lifetime shown above are optional defaults.
+`MONGODB_URI` also works. Start with `npm run dev` or `npm run desktop`.
+
+## When a session ends
+
+Sign in again with your usual email and password. Hishob issues a fresh token.
+The signing secret has no expiry. Changing it signs everyone out.
+To sign in less often on a private device, set `JWT_EXPIRES_IN=30d` once,
+restart the server and sign in again. This extends the lifetime of newly
+issued tokens, including any copies of them.
+
+The desktop build copies `.env` into the installer. Keep builds containing
+your database credentials and signing secret private.

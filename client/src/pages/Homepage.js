@@ -46,7 +46,7 @@ const TransactionForm = ({ editable, onSubmit }) => {
 
     useEffect(() => {
         if (!editable) {
-            form.setFieldsValue({ type: 'Expense', category: expenseCategories[0] });
+            form.setFieldsValue({ date: dayjs().format('YYYY-MM-DD') });
             return;
         }
 
@@ -66,7 +66,7 @@ const TransactionForm = ({ editable, onSubmit }) => {
     return (
         <Form form={form} layout="vertical" onFinish={onSubmit} initialValues={{ type: 'Expense', category: expenseCategories[0] }}>
             <Form.Item label="Amount" name="amount" rules={[{ required: true, message: 'Amount is Required' }]}>
-                <Input type="number" placeholder="0.00" />
+                <Input autoFocus type="number" step="any" inputMode="decimal" placeholder="0.00" />
             </Form.Item>
             <Form.Item label="Type" name="type" rules={[{ required: true, message: 'Type is Required' }]}>
                 <Select size="large">
@@ -91,7 +91,7 @@ const TransactionForm = ({ editable, onSubmit }) => {
             </Form.Item>
             <div className="d-flex justify-content-center">
                 <button type="submit" className="auth-card__submit">
-                    SAVE
+                    {editable ? 'Save changes' : 'Add transaction'}
                 </button>
             </div>
         </Form>
@@ -223,7 +223,7 @@ const Homepage = ({ theme, toggleTheme }) => {
                 setRefreshKey((current) => current + 1);
             }
             else {
-                const { data } = await api.post('/transactions/addts', {
+                await api.post('/transactions/addts', {
                     ...value,
                 });
                 messageApi.success(`Transaction added: ${formatCurrency(value.amount)} ${value.description ? `(${value.description})` : ''}`);
@@ -390,7 +390,7 @@ const Homepage = ({ theme, toggleTheme }) => {
                         </button>
                     </div>
                     <button className="btn app-btn auth-card__submit" onClick={() => setShowModal(true)}>
-                        Add New
+                        Add transaction
                     </button>
                 </div>
             </div>
@@ -416,7 +416,7 @@ const Homepage = ({ theme, toggleTheme }) => {
             {showModal && <Modal
                 title={editable ? "Edit Transaction" : "Add Transaction"}
                 open={showModal}
-                onCancel={() => setShowModal(false)}
+                onCancel={() => { setShowModal(false); setEditable(null); }}
                 footer={false}
             >
                 <TransactionForm editable={editable} onSubmit={handlesubmit} />
