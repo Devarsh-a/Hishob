@@ -1,3 +1,4 @@
+import { categoriesByType } from '../transactions';
 import React, { useState, useEffect } from 'react';
 import { message, Form, Input, Modal, Select, Table, DatePicker } from 'antd';
 import Layout from '../components/layouts/layout';
@@ -10,20 +11,18 @@ import {
     EditOutlined,
     DeleteOutlined,
     AppstoreOutlined,
-    BarChartOutlined,
     PieChartOutlined,
+    FundOutlined,
     ArrowUpOutlined,
     ArrowDownOutlined,
     CalendarOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import moment from 'moment';
-import ExpenseDashboard from '../components/ExpenseDashboard';
+import CategoryDashboard from '../components/CategoryDashboard';
 import Analytics from '../components/Analytics';
 
 const { RangePicker } = DatePicker;
-const expenseCategories = ['Food', 'Entertainment', 'Travel', 'Utilities', 'Groceries', 'Products', 'Savings'];
-const incomeCategories = ['Salary', 'Dividend', 'Gift'];
 const timeViews = [
     { value: 'daily', label: 'Daily', picker: 'date' },
     { value: 'weekly', label: 'Weekly', picker: 'week' },
@@ -44,7 +43,7 @@ const formatCurrency = (amount) => `Rs. ${Number(amount || 0).toLocaleString('en
 const TransactionForm = ({ editable, onSubmit }) => {
     const [form] = Form.useForm();
     const selectedType = Form.useWatch('type', form) || editable?.type || 'Expense';
-    const availableCategories = selectedType === 'Income' ? incomeCategories : expenseCategories;
+    const availableCategories = categoriesByType[selectedType];
 
     useEffect(() => {
         if (!editable) {
@@ -66,7 +65,7 @@ const TransactionForm = ({ editable, onSubmit }) => {
     }, [availableCategories, form]);
 
     return (
-        <Form form={form} layout="vertical" onFinish={onSubmit} initialValues={{ type: 'Expense', category: expenseCategories[0] }}>
+        <Form form={form} layout="vertical" onFinish={onSubmit} initialValues={{ type: 'Expense', category: categoriesByType.Expense[0] }}>
             <Form.Item label="Amount" name="amount" rules={[{ required: true, message: 'Amount is Required' }]}>
                 <Input autoFocus type="number" step="any" inputMode="decimal" placeholder="0.00" />
             </Form.Item>
@@ -74,7 +73,7 @@ const TransactionForm = ({ editable, onSubmit }) => {
                 <Select size="large">
                     <Select.Option value="Income">Income</Select.Option>
                     <Select.Option value="Expense">Expense</Select.Option>
-                    <Select.Option value="EMI">EMI</Select.Option>
+                    <Select.Option value="Investment">Investment</Select.Option>
                 </Select>
             </Form.Item>
             <Form.Item label="Category" name="category" rules={[{ required: true, message: 'Category is Required' }]}>
@@ -117,7 +116,7 @@ const Homepage = ({ theme, toggleTheme }) => {
 
     const totalAmount = allts.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
     const incomeCount = allts.filter((transaction) => transaction.type === 'Income').length;
-    const emiCount = allts.filter((transaction) => transaction.type === 'EMI').length;
+    const investmentCount = allts.filter((transaction) => transaction.type === 'Investment').length;
     const expenseCount = allts.filter((transaction) => transaction.type === 'Expense').length;
     const currentTimeView = timeViews.find((item) => item.value === frequency);
 
@@ -135,7 +134,7 @@ const Homepage = ({ theme, toggleTheme }) => {
         {
             title: 'Type',
             dataIndex: 'type',
-            render: (value) => <span className={`type-pill ${value === 'Income' ? 'type-pill--income' : 'type-pill--expense'}`}>{value}</span>,
+            render: (value) => <span className={`type-pill ${'type-pill--' + value.toLowerCase()}`}>{value}</span>,
         },
         {
             title: 'Description',
@@ -244,7 +243,7 @@ const Homepage = ({ theme, toggleTheme }) => {
     };
 
     const rowClassName = (record) => {
-        return record.type === 'Income' ? 'row-income' : 'row-expense';
+        return 'row-' + record.type.toLowerCase();
     };
 
     const renderCardsView = () => (
@@ -256,7 +255,7 @@ const Homepage = ({ theme, toggleTheme }) => {
                             <span className={`transaction-card__icon transaction-card__icon--${transaction.type.toLowerCase()}`}>
                                 {transaction.type === 'Income' ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
                             </span>
-                            <span className={`type-pill ${transaction.type === 'Income' ? 'type-pill--income' : 'type-pill--expense'}`}>{transaction.type}</span>
+                            <span className={`type-pill ${'type-pill--' + transaction.type.toLowerCase()}`}>{transaction.type}</span>
                         </div>
                         <strong>{formatCurrency(transaction.amount)}</strong>
                     </div>
@@ -349,7 +348,7 @@ const Homepage = ({ theme, toggleTheme }) => {
                         <Select.Option value="ALL">All</Select.Option>
                         <Select.Option value="Income">Income</Select.Option>
                         <Select.Option value="Expense">Expense</Select.Option>
-                        <Select.Option value="EMI">EMI</Select.Option>
+                        <Select.Option value="Investment">Investment</Select.Option>
                     </Select>
                 </div>
                 <div className="filter-group">
@@ -357,7 +356,7 @@ const Homepage = ({ theme, toggleTheme }) => {
                     <div className="filter-summary">
                         <span>Income entries: {incomeCount}</span>
                         <span>Expense entries: {expenseCount}</span>
-                        <span>EMI entries: {emiCount}</span>
+                        <span className="investment-text">Investments: {investmentCount}</span>
                     </div>
                 </div>
                 <div className="filter-group filter-group--actions">
@@ -388,20 +387,22 @@ const Homepage = ({ theme, toggleTheme }) => {
                         </button>
                         <button
                             type="button"
-                            className={`app-icon-switcher__button ${viewdata === 'bars' ? 'app-icon-switcher__button--active' : ''}`}
-                            onClick={() => setviewdata('bars')}
-                            aria-label="Bar graph view"
-                        >
-                            <BarChartOutlined />
-                        </button>
-                        <button
-                            type="button"
                             className={`app-icon-switcher__button ${viewdata === 'expenses' ? 'app-icon-switcher__button--active' : ''}`}
                             onClick={() => setviewdata('expenses')}
                             title="Expense dashboard"
                             aria-label="Expense dashboard"
                         >
                             <PieChartOutlined />
+                        </button>
+                        <button
+                            type="button"
+                            className="app-icon-switcher__button investment-switch"
+                            onClick={() => setviewdata('investments')}
+                            aria-pressed={viewdata === 'investments'}
+                            title="Investment dashboard"
+                            aria-label="Investment dashboard"
+                        >
+                            <FundOutlined />
                         </button>
                     </div>
                     <button className="btn app-btn auth-card__submit" onClick={() => setShowModal(true)}>
@@ -411,7 +412,9 @@ const Homepage = ({ theme, toggleTheme }) => {
             </div>
 
             <div className="content-card">
-                {viewdata === 'expenses' ? <ExpenseDashboard transactions={allts} />
+                {viewdata === 'investments' || viewdata === 'expenses'
+                    ? <CategoryDashboard key={viewdata} transactions={allts}
+                        type={viewdata === 'investments' ? 'Investment' : 'Expense'} />
                     : viewdata === 'table' ?
                     <Table
                         columns={column}
@@ -423,9 +426,7 @@ const Homepage = ({ theme, toggleTheme }) => {
                     />
                     : viewdata === 'cards'
                         ? renderCardsView()
-                        : viewdata === 'bars'
-                            ? <Analytics allts={allts} initialChartView="bars" theme={theme} />
-                            : <Analytics allts={allts} initialChartView="progress" theme={theme} />
+                        : <Analytics key={type} filterType={type} allts={allts} theme={theme} />
                 }
 
             </div>

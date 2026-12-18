@@ -1,22 +1,14 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const fs = require('fs');
+const { applyProfile } = require('./config/windowsProfile');
 const morgan = require("morgan");
 const dotenv = require("dotenv");
 const connectdb = require("./config/connectdb");
 const securityHeaders = require('./middleware/securityHeaders');
 
-const envPaths = [
-    process.resourcesPath && path.join(process.resourcesPath, '.env'),
-    path.resolve(__dirname, '.env'),
-].filter(Boolean);
-
-for (const p of envPaths) {
-    if (fs.existsSync(p)) {
-        dotenv.config({ path: p });
-        break;
-    }
+if (!process.versions.electron || process.defaultApp) {
+    dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 }
 
 let dbConnectionPromise;
@@ -28,7 +20,8 @@ const resolveCorsOptions = () => {
         .filter(Boolean);
 
     if (configuredOrigins.length === 0) {
-        return { origin: true };
+        configuredOrigins.push('http://localhost:3000', 'http://127.0.0.1:3000');
+        if (process.versions.electron) configuredOrigins.push('null', 'file://');
     }
 
     return {
@@ -38,7 +31,7 @@ const resolveCorsOptions = () => {
                 return;
             }
 
-            callback(new Error('CORS origin not allowed.'));
+            callback(null, false);
         },
     };
 };
@@ -47,7 +40,6 @@ const createApp = () => {
     const app = express();
 
     app.disable('x-powered-by');
-    app.set('trust proxy', 1);
     app.use(morgan('dev'));
     app.use(securityHeaders);
     app.use(express.json({ limit: '100kb' }));
@@ -71,21 +63,26 @@ const ensureDbConnection = async () => {
     return dbConnectionPromise;
 };
 
-const startServer = async ({ port = process.env.PORT || 5000 } = {}) => {
+const startServer = async ({ port = process.env.PORT || 5000, packaged = false } = {}) => {
+    applyProfile(packaged);
     await ensureDbConnection();
 
     const app = createApp();
 
-    return new Promise((resolve) => {
-        const server = app.listen(port, () => {
+    return new Promise((resolve, reject) => {
+        const server = app.listen(port, '127.0.0.1', () => {
             console.log(`Server running on port ${port}`);
             resolve({ app, server, port });
         });
+        server.once('error', reject);
     });
 };
 
 if (require.main === module) {
-    startServer();
+    startServer().catch(() => {
+        console.error('Startup failed. Check MongoDB, the security profile and API port.');
+        process.exit(1);
+    });
 }
 
 module.exports = { createApp, startServer };

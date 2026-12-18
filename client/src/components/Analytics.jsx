@@ -1,12 +1,10 @@
-import { isExpense } from '../expenses';
-import React, { useEffect, useState } from 'react';
+import { addTransaction, categoriesByType, emptyTotals, netCash, typeColors } from '../transactions';
+import React, { useState } from 'react';
 import moment from 'moment';
 import { Progress } from 'antd';
 import { ArrowDownOutlined, ArrowUpOutlined, BarChartOutlined, PieChartOutlined, WalletOutlined, CalendarOutlined, TagsOutlined } from '@ant-design/icons';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
-const expenseCategories = ['Food', 'Entertainment', 'Travel', 'Utilities', 'Groceries', 'Products', 'Savings'];
-const incomeCategories = ['Salary', 'Dividend', 'Gift'];
 const formatCurrency = (amount) => `Rs. ${Number(amount || 0).toLocaleString('en-IN')}`;
 
 const groupOptions = [
@@ -31,42 +29,39 @@ const sortGroups = (groups, groupBy) => {
     });
 };
 
-const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
-    const [mode, setMode] = useState('Expense');
-    const [chartView, setChartView] = useState(initialChartView);
+const Analytics = ({ allts, theme, filterType }) => {
+    const [mode, setMode] = useState(Object.hasOwn(categoriesByType, filterType) ? filterType : 'Expense');
+    const [chartView, setChartView] = useState('progress');
     const [groupBy, setGroupBy] = useState('month');
-
-    useEffect(() => {
-        setChartView(initialChartView);
-    }, [initialChartView]);
 
     if (!allts || allts.length === 0) {
         return <div className="empty-state">No transactions available for the selected filters.</div>;
     }
 
-    const num_trs = allts.length;
-    const num_inc = allts.filter((transaction) => transaction.type === 'Income');
-    const num_exp = allts.filter(isExpense);
-    const inc_perc = (num_inc.length / num_trs) * 100;
-    const exp_perc = (num_exp.length / num_trs) * 100;
+    const totals = allts.reduce(addTransaction, emptyTotals());
+    const flow = totals.income + totals.expense + totals.investment;
+    const counts = { Income: 0, Expense: 0, Investment: 0 };
+    allts.forEach(({ type }) => { counts[type] += 1; });
+    const selectedCategories = categoriesByType[mode];
+    const selectedTransactions = allts.filter((transaction) => transaction.type === mode);
+    const selectedTurnover = totals[mode.toLowerCase()];
+    const selectedPercent = flow ? selectedTurnover / flow * 100 : 0;
 
-    const inc_turn = allts.filter(
-        (trs) => trs.type === "Income"
-    ).reduce((acc, trs) => acc + Number(trs.amount || 0), 0)
-
-    const exp_turn = num_exp.reduce((acc, trs) => acc + Number(trs.amount || 0), 0)
-
-    const total_turn = inc_turn - exp_turn;
-    const total_flow = inc_turn + exp_turn;
-
-    const inct_perc = total_flow ? (inc_turn / total_flow) * 100 : 0;
-    const expt_perc = total_flow ? (exp_turn / total_flow) * 100 : 0;
-
-    const selectedCategories = mode === 'Income' ? incomeCategories : expenseCategories;
-    const selectedTransactions = mode === 'Income' ? num_inc : num_exp;
-    const selectedTurnover = mode === 'Income' ? inc_turn : exp_turn;
-    const selectedPercent = mode === 'Income' ? inct_perc : expt_perc;
-    const selectedEntryCount = mode === 'Income' ? num_inc.length : num_exp.length;
+    function distribution(byCount) {
+        return Object.entries(typeColors).map(([type, color]) => {
+            const value = byCount ? counts[type] : totals[type.toLowerCase()];
+            const denominator = byCount ? totals.count : flow;
+            const label = type === 'Income' ? (byCount ? 'Income Transactions' : 'Income') : type + 's';
+            return (
+                <div key={type} className="analytics-metrics">
+                    <h5 className={type === 'Investment' ? 'investment-text' : type === 'Income' ? 'text-success' : 'text-danger'}>
+                        {label}: {byCount ? value : formatCurrency(value)}
+                    </h5>
+                    <Progress percent={denominator ? Math.round(value / denominator * 100) : 0} strokeColor={color} />
+                </div>
+            );
+        });
+    }
 
     const categoryBreakdown = selectedCategories
         .map((category) => {
@@ -86,9 +81,8 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
         Object.values(
             allts.reduce((acc, trs) => {
                 const key = getGroupKey(trs, groupBy);
-                if (!acc[key]) acc[key] = { label: key, income: 0, expense: 0 };
-                if (trs.type === 'Income') acc[key].income += Number(trs.amount || 0);
-                else acc[key].expense += Number(trs.amount || 0);
+                if (!acc[key]) acc[key] = { label: key, ...emptyTotals() };
+                addTransaction(acc[key], trs);
                 return acc;
             }, {})
         ),
@@ -103,38 +97,20 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                         <div className="analytics-card__title">
                             <span className="analytics-card__icon analytics-card__icon--mix"><PieChartOutlined /></span>
                             <p className="analytics-card__eyebrow">Transaction mix</p>
-                            <h3>Total Transactions: {num_trs}</h3>
+                            <h3>Total Transactions: {totals.count}</h3>
                         </div>
                     </div>
-                    <div className="analytics-card__body">
-                        <div className="analytics-metrics">
-                            <h5 className='text-success'>Income Transactions: {num_inc.length}</h5>
-                            <h5 className='text-danger'>Expenses incl. EMI: {num_exp.length}</h5>
-                        </div>
-                        <div className="analytics-progress-row">
-                            <Progress type='circle' strokeColor={'#16a34a'} className='mx-2' percent={Number(inc_perc.toFixed(0))} />
-                            <Progress type='circle' strokeColor={'#dc2626'} className='mx-2' percent={Number(exp_perc.toFixed(0))} />
-                        </div>
-                    </div>
+                    <div className="analytics-list">{distribution(true)}</div>
                 </div>
                 <div className="analytics-card">
                     <div className="analytics-card__header">
                         <div className="analytics-card__title">
                             <span className="analytics-card__icon analytics-card__icon--turnover"><WalletOutlined /></span>
                             <p className="analytics-card__eyebrow">Money distribution</p>
-                            <h3>Net Turnover: {formatCurrency(total_turn)}</h3>
+                            <h3>Net Turnover: {formatCurrency(netCash(totals))}</h3>
                         </div>
                     </div>
-                    <div className="analytics-card__body">
-                        <div className="analytics-metrics">
-                            <h5 className='text-success'>Income: {formatCurrency(inc_turn)}</h5>
-                            <h5 className='text-danger'>Expenses incl. EMI: {formatCurrency(exp_turn)}</h5>
-                        </div>
-                        <div className="analytics-progress-row">
-                            <Progress type='circle' strokeColor={'#16a34a'} className='mx-2' percent={Number(inct_perc.toFixed(0))} />
-                            <Progress type='circle' strokeColor={'#dc2626'} className='mx-2' percent={Number(expt_perc.toFixed(0))} />
-                        </div>
-                    </div>
+                    <div className="analytics-list">{distribution(false)}</div>
                 </div>
             </div>
 
@@ -151,16 +127,16 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                         <div className='analytics-list__item'>
                             <div className='analytics-list__row'>
                                 <h5>Total income</h5>
-                                <span>{formatCurrency(inc_turn)}</span>
+                                <span>{formatCurrency(totals.income)}</span>
                             </div>
-                            <Progress percent={Number(inct_perc.toFixed(0))} strokeColor="#16a34a" />
+                            <Progress percent={flow ? Math.round(totals.income / flow * 100) : 0} strokeColor="#16a34a" />
                         </div>
                         <div className='analytics-list__item'>
                             <div className='analytics-list__row'>
                                 <h5>Income entries</h5>
-                                <span>{num_inc.length}</span>
+                                <span>{counts.Income}</span>
                             </div>
-                            <Progress percent={Number(inc_perc.toFixed(0))} strokeColor="#16a34a" />
+                            <Progress percent={Math.round(counts.Income / totals.count * 100)} strokeColor="#16a34a" />
                         </div>
                     </div>
                 </div>
@@ -171,7 +147,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                                 {mode === 'Income' ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
                             </span>
                             <p className="analytics-card__eyebrow">
-                                {chartView === 'bars' ? 'Income vs Expense' : 'Category Analytics'}
+                                {chartView === 'bars' ? 'Income, expenses and investments' : 'Category Analytics'}
                             </p>
                             <h3>
                                 {chartView === 'bars'
@@ -211,20 +187,18 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                                 </div>
                             ) : (
                                 <div className="analytics-mode-toggle">
-                                    <button
-                                        className={`analytics-mode-toggle__button ${mode === 'Expense' ? 'analytics-mode-toggle__button--active' : ''}`}
-                                        onClick={() => setMode('Expense')}
-                                        type="button"
-                                    >
-                                        Expense
-                                    </button>
-                                    <button
-                                        className={`analytics-mode-toggle__button ${mode === 'Income' ? 'analytics-mode-toggle__button--active' : ''}`}
-                                        onClick={() => setMode('Income')}
-                                        type="button"
-                                    >
-                                        Income
-                                    </button>
+                                    {['Expense', 'Income', 'Investment'].map((type) => (
+                                        <button
+                                            key={type}
+                                            className={`analytics-mode-toggle__button ${mode === type ? 'analytics-mode-toggle__button--active' : ''}`}
+                                            onClick={() => setMode(type)}
+                                            aria-pressed={mode === type}
+                                            data-type={type}
+                                            type="button"
+                                        >
+                                            {type}
+                                        </button>
+                                    ))}
                                 </div>
                             )}
                         </div>
@@ -256,6 +230,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                                             <Legend wrapperStyle={{ color: theme === 'dark' ? '#cbd5e1' : '#475569', fontSize: 12 }} />
                                             <Bar dataKey="income" fill="#16a34a" name="Income" radius={[4, 4, 0, 0]} />
                                             <Bar dataKey="expense" fill="#dc2626" name="Expense" radius={[4, 4, 0, 0]} />
+                                            <Bar dataKey="investment" fill={typeColors.Investment} name="Investment" radius={[4, 4, 0, 0]} />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -267,14 +242,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                                         <h5>Total {mode.toLowerCase()}</h5>
                                         <span>{formatCurrency(selectedTurnover)}</span>
                                     </div>
-                                    <Progress percent={Number(selectedPercent.toFixed(0))} strokeColor={mode === 'Income' ? '#16a34a' : '#dc2626'} />
-                                </div>
-                                <div className='analytics-list__item'>
-                                    <div className='analytics-list__row'>
-                                        <h5>{mode} entries</h5>
-                                        <span>{selectedEntryCount}</span>
-                                    </div>
-                                    <Progress percent={Number(selectedPercent.toFixed(0))} strokeColor={mode === 'Income' ? '#16a34a' : '#dc2626'} />
+                                    <Progress percent={Number(selectedPercent.toFixed(0))} strokeColor={typeColors[mode]} />
                                 </div>
                                 {categoryBreakdown.length === 0 ? (
                                     <div className='analytics-list__item'>
@@ -289,7 +257,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                                             <h5>{item.category}</h5>
                                             <span>{formatCurrency(item.amount)}</span>
                                         </div>
-                                        <Progress percent={item.percent} strokeColor={mode === 'Income' ? '#16a34a' : '#dc2626'} />
+                                        <Progress percent={item.percent} strokeColor={typeColors[mode]} />
                                     </div>
                                 ))}
                             </>

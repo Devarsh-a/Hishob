@@ -470,7 +470,7 @@ body.theme-dark .app-btn--file {
 
 .history-summary-row {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
     gap: 16px;
     margin: 20px 0;
 }
@@ -565,4 +565,158 @@ body.theme-dark .history-summary-card small {
     .transaction-cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+.spending {
+    align-items: start;
+    font-variant-numeric: tabular-nums;
+}
+
+.spending h3 {
+    margin: 0 0 8px;
+}
+
+.spending-overview {
+    text-align: center;
+}
+
+.spending-overview > strong,
+.spending-ring strong {
+    font-size: 1.65rem;
+    overflow-wrap: anywhere;
+}
+
+.spending-ring {
+    width: min(228px, 100%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    margin: 24px auto;
+    display: grid;
+    place-items: center;
+}
+
+.spending-ring > div {
+    width: 74%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: grid;
+    place-content: center;
+    background: #f8fbff;
+}
+
+body.theme-dark .spending-ring > div {
+    background: #111827;
+}
+
+.spending-category {
+    border-top: 1px solid rgba(148, 163, 184, .25);
+}
+
+.spending-category summary,
+.spending-payment {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 0;
+    overflow-wrap: anywhere;
+}
+
+.spending-category summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.spending-category summary::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--category-color);
+}
+
+.spending-category summary::after {
+    content: '+';
+}
+
+.spending-category[open] summary::after {
+    content: '−';
+}
+
+.spending-category summary span,
+.spending-payment {
+    font-size: .875rem;
+}
+
+.spending-category strong:last-child {
+    margin-left: auto;
+}
+
+.spending-payment {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border-left: 3px solid var(--category-color);
+    background: rgba(148, 163, 184, .09);
+}
+
+.history-period-switcher {
+    display: flex;
+    gap: 4px;
+}
+
+.history-period-switcher .app-icon-switcher__button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex: 1 0 auto;
+    width: auto;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.row-investment {
+    background: rgba(250, 204, 21, .12);
+    font-size: medium;
+}
+
+.transaction-card--investment {
+    box-shadow: inset 0 0 0 1px rgba(234, 179, 8, .45);
+}
+
+.investment-text {
+    color: #856000;
+}
+
+body.theme-dark .investment-text {
+    color: #facc15;
+}
+
+.investment-badge,
+.type-pill--investment,
+.transaction-card__icon--investment,
+.analytics-card__icon--investment,
+.analytics-mode-toggle button[data-type="Investment"][aria-pressed="true"] {
+    background: #fef08a;
+    color: #713f12;
+}
+
+.analytics-mode-toggle,
+.analytics-card__header {
+    flex-wrap: wrap;
+}
+
+.app-icon-switcher .investment-switch {
+    color: #997000;
+}
+
+body.theme-dark .app-icon-switcher .investment-switch {
+    color: #facc15;
+}
+
+.app-icon-switcher .investment-switch[aria-pressed="true"],
+body.theme-dark .app-icon-switcher .investment-switch[aria-pressed="true"] {
+    background: #fef08a;
+    color: #713f12;
 }

@@ -1,9 +1,19 @@
 const transaction_model = require("../models/transaction_model");
 const moment = require('moment');
 
-const transactionTypes = ['Income', 'Expense', 'EMI'];
-const expenseCategories = ['Food', 'Entertainment', 'Travel', 'Utilities', 'Groceries', 'Products', 'Savings'];
-const incomeCategories = ['Salary', 'Dividend', 'Gift'];
+const expenseCategories = ['Food', 'Entertainment', 'Travel', 'Utilities', 'Groceries', 'Products', 'Savings', 'EMI'];
+const categoriesByType = {
+    Income: ['Salary', 'Dividend', 'Gift'],
+    Expense: expenseCategories,
+    Investment: ['Stocks', 'Debt', 'Insurance Policy'],
+};
+
+// Older records used EMI as a type. Normalize without rewriting stored data.
+const normalizeLegacyEmi = (transaction) => {
+    if (transaction.type !== 'EMI') return transaction;
+    const data = transaction.toObject ? transaction.toObject() : transaction;
+    return { ...data, type: 'Expense', category: 'EMI' };
+};
 
 const parseTransactionPayload = (payload) => ({
     ...payload,
@@ -22,11 +32,11 @@ const validateTransactionPayload = (payload) => {
         return 'Amount must be a valid number greater than 0.';
     }
 
-    if (!transactionTypes.includes(payload.type)) {
-        return 'Type must be Income, Expense, or EMI.';
+    if (!Object.hasOwn(categoriesByType, payload.type)) {
+        return 'Type must be Income, Expense, or Investment.';
     }
 
-    const allowedCategories = payload.type === 'Income' ? incomeCategories : expenseCategories;
+    const allowedCategories = categoriesByType[payload.type];
 
     if (!allowedCategories.includes(payload.category)) {
         return `Category must match the selected ${payload.type.toLowerCase()} type.`;
@@ -84,13 +94,13 @@ const getallts = async (req, res) => {
 
         const trs = await transaction_model.find({
             ...dateFilter,
-            ...(type !== 'ALL' && { type }),
+            ...(type !== 'ALL' && { type: type === 'Expense' ? { $in: ['Expense', 'EMI'] } : type }),
             userid: req.user.userId,
         }).sort({ date: -1, createdAt: -1 });
 
         res.status(200).json({
             success: true,
-            transactions: trs,
+            transactions: trs.map(normalizeLegacyEmi),
         });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Unable to fetch transactions.' });
@@ -185,7 +195,7 @@ const delts = async (req, res) => {
 const exportts = async (req, res) => {
     try {
         const transactions = await transaction_model.find({ userid: req.user.userId }).sort({ date: -1 });
-        res.status(200).json({ success: true, transactions });
+        res.status(200).json({ success: true, transactions: transactions.map(normalizeLegacyEmi) });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Unable to export transactions.' });
     }
@@ -198,23 +208,15 @@ const importts = async (req, res) => {
             return res.status(400).json({ success: false, message: 'A non-empty array of transactions is required.' });
         }
 
-        const validCategories = [...incomeCategories, ...expenseCategories];
         const imported = [];
         const errors = [];
 
         for (let i = 0; i < transactions.length; i++) {
-            const t = transactions[i];
+            const t = normalizeLegacyEmi(transactions[i]);
             const amount = Number(t.amount);
-            if (!amount || amount <= 0 || !t.type || !t.category || !t.date) {
-                errors.push({ index: i, reason: 'Missing or invalid required fields (amount, type, category, date).' });
-                continue;
-            }
-            if (!transactionTypes.includes(t.type)) {
-                errors.push({ index: i, reason: 'Type must be Income, Expense, or EMI.' });
-                continue;
-            }
-            if (!(t.type === 'EMI' ? expenseCategories : validCategories).includes(t.category)) {
-                errors.push({ index: i, reason: `Invalid category "${t.category}".` });
+            const reason = validateTransactionPayload({ ...t, amount });
+            if (reason) {
+                errors.push({ index: i, reason });
                 continue;
             }
             const doc = {

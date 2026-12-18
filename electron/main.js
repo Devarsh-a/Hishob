@@ -8,7 +8,7 @@ const API_URL = `http://127.0.0.1:${API_PORT}/api/v1`;
 let mainWindow;
 let backendServer;
 
-const isDev = Boolean(process.env.ELECTRON_START_URL);
+const isDev = !app.isPackaged && Boolean(process.env.ELECTRON_START_URL);
 
 const isAllowedNavigation = (url) => {
   if (isDev) {
@@ -38,7 +38,7 @@ const createWindow = () => {
     },
   });
 
-  const startUrl = process.env.ELECTRON_START_URL;
+  const startUrl = isDev && process.env.ELECTRON_START_URL;
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http://') || url.startsWith('https://')) {
@@ -65,16 +65,17 @@ const createWindow = () => {
 
 const boot = async () => {
   try {
-    const started = await startServer({ port: API_PORT });
+    const started = await startServer({ port: API_PORT, packaged: app.isPackaged });
     backendServer = started.server;
     createWindow();
   } catch (error) {
-    console.error('Failed to start:', error);
+
     await dialog.showMessageBox({
       type: 'error',
       title: 'Startup Error',
       message: 'Failed to start the application.',
-      detail: error.message,
+      detail: error.message.startsWith('Run npm.cmd') ? error.message :
+        'Check the MongoDB service, your Windows security profile and API port. Run npm.cmd run security:check.',
     });
     app.quit();
   }

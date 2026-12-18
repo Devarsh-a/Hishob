@@ -1,4 +1,4 @@
-import { isExpense } from '../expenses';
+import { addTransaction, emptyTotals, netCash, typeColors } from '../transactions';
 import React, { useState, useEffect, useMemo } from 'react';
 import { message, Table, Select } from 'antd';
 import { BarChartOutlined, CalendarOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
@@ -58,10 +58,8 @@ const History = ({ theme, toggleTheme }) => {
             const key = viewMode === 'monthly'
                 ? moment(trs.date).format('MMM YYYY')
                 : moment(trs.date).format('YYYY');
-            if (!groups[key]) groups[key] = { label: key, income: 0, expense: 0, count: 0 };
-            if (trs.type === 'Income') groups[key].income += Number(trs.amount || 0);
-            else groups[key].expense += Number(trs.amount || 0);
-            groups[key].count += 1;
+            if (!groups[key]) groups[key] = { label: key, ...emptyTotals() };
+            addTransaction(groups[key], trs);
         });
 
         return Object.values(groups).sort((a, b) => {
@@ -75,9 +73,8 @@ const History = ({ theme, toggleTheme }) => {
         const filtered = selectedYear
             ? allts.filter((t) => moment(t.date).format('YYYY') === selectedYear)
             : allts;
-        const income = filtered.filter((t) => t.type === 'Income').reduce((s, t) => s + Number(t.amount || 0), 0);
-        const expense = filtered.filter(isExpense).reduce((s, t) => s + Number(t.amount || 0), 0);
-        return { income, expense, net: income - expense, count: filtered.length };
+        const summary = filtered.reduce(addTransaction, emptyTotals());
+        return { ...summary, net: netCash(summary) };
     }, [allts, selectedYear]);
 
     const columns = [
@@ -95,10 +92,16 @@ const History = ({ theme, toggleTheme }) => {
             render: (v) => <span style={{ color: '#dc2626', fontWeight: 600 }}>{formatCurrency(v)}</span>,
         },
         {
+            title: 'Investment',
+            dataIndex: 'investment',
+            key: 'investment',
+            render: (amount) => <span className="investment-text">{formatCurrency(amount)}</span>,
+        },
+        {
             title: 'Net',
             key: 'net',
             render: (_, record) => {
-                const net = record.income - record.expense;
+                const net = netCash(record);
                 return <span style={{ color: net >= 0 ? '#16a34a' : '#dc2626', fontWeight: 600 }}>{formatCurrency(net)}</span>;
             },
         },
@@ -170,7 +173,7 @@ const History = ({ theme, toggleTheme }) => {
             <div className="filters">
                 <div className="filter-group">
                     <h6>View Mode</h6>
-                    <div className="app-icon-switcher">
+                    <div className="app-icon-switcher history-period-switcher">
                         <button
                             type="button"
                             className={`app-icon-switcher__button ${viewMode === 'monthly' ? 'app-icon-switcher__button--active' : ''}`}
@@ -234,8 +237,15 @@ const History = ({ theme, toggleTheme }) => {
                         <ArrowDownOutlined style={{ color: '#dc2626' }} />
                     </span>
                     <div>
-                        <small>Total expenses incl. EMI</small>
+                        <small>Total expenses</small>
                         <strong>{formatCurrency(totals.expense)}</strong>
+                    </div>
+                </div>
+                <div className="history-summary-card">
+                    <span className="history-summary-card__icon investment-badge"><BarChartOutlined /></span>
+                    <div>
+                        <small>Investments</small>
+                        <strong className="investment-text">{formatCurrency(totals.investment)}</strong>
                     </div>
                 </div>
                 <div className="history-summary-card">
@@ -265,7 +275,13 @@ const History = ({ theme, toggleTheme }) => {
                     <ResponsiveContainer width="100%" height={380}>
                         <BarChart data={groupedData} margin={{ top: 20, right: 30, left: 10, bottom: 10 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#334155' : '#e2e8f0'} />
-                            <XAxis dataKey="label" tick={{ fill: theme === 'dark' ? '#cbd5e1' : '#475569', fontSize: 12 }} />
+                            <XAxis
+                                dataKey="label"
+                                minTickGap={16}
+                                tickMargin={8}
+                                height={42}
+                                tick={{ fill: theme === 'dark' ? '#cbd5e1' : '#475569', fontSize: 12 }}
+                            />
                             <YAxis tick={{ fill: theme === 'dark' ? '#cbd5e1' : '#475569', fontSize: 12 }} />
                             <Tooltip
                                 contentStyle={{
@@ -279,6 +295,7 @@ const History = ({ theme, toggleTheme }) => {
                             <Legend wrapperStyle={{ color: theme === 'dark' ? '#cbd5e1' : '#475569', fontSize: 12 }} />
                             <Bar dataKey="income" fill="#16a34a" name="Income" radius={[4, 4, 0, 0]} />
                             <Bar dataKey="expense" fill="#dc2626" name="Expense" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="investment" fill={typeColors.Investment} name="Investment" radius={[4, 4, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
                 )}
@@ -290,7 +307,7 @@ const History = ({ theme, toggleTheme }) => {
                     dataSource={groupedData}
                     rowKey="label"
                     pagination={false}
-                    scroll={{ x: 600 }}
+                    scroll={{ x: 740 }}
                 />
             </div>
         </Layout>

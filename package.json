@@ -5,7 +5,13 @@
   "main": "electron/main.js",
   "scripts": {
     "setup": "node config/setup.js",
-    "test": "node --test test/session.test.js",
+    "test": "node --test test/*.test.js",
+    "security:setup": "node scripts/security.js setup",
+    "security:check": "node scripts/security.js check",
+    "backup": "node scripts/security.js backup",
+    "backup:extract": "node scripts/security.js extract",
+    "backup:key": "node scripts/security.js key",
+    "backup:schedule": "node scripts/security.js schedule",
     "start": "node server.js",
     "server": "nodemon server.js",
     "client": "npm start --prefix client",
@@ -45,10 +51,8 @@
     "appId": "com.devarshnaik.hishob",
     "productName": "Hishob",
     "icon": "hishob_fav.png",
-    "extraResources": [
-      ".env"
-    ],
     "files": [
+      "!**/.env*",
       "electron/**/*",
       "client/build/**/*",
       "controllers/**/*",

@@ -62,5 +62,7 @@ To sign in less often on a private device, set `JWT_EXPIRES_IN=30d` once,
 restart the server and sign in again. This extends the lifetime of newly
 issued tokens, including any copies of them.
 
-The desktop build copies `.env` into the installer. Keep builds containing
-your database credentials and signing secret private.
+The Windows installer excludes `.env`. Before installing the new desktop
+build, follow [Windows database setup and recovery](WINDOWS-SECURITY.md).
+The protected Windows profile takes precedence over development settings
+for the database URL and signing secret.
