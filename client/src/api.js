@@ -4,7 +4,7 @@ import { clearAuthSession, getStoredToken } from './auth';
 const desktopApiUrl = window.hishobDesktop?.apiUrl;
 
 const resolveBrowserApiUrl = () => {
-  const configuredUrl = process.env.REACT_APP_API_URL;
+  const configuredUrl = import.meta.env.REACT_APP_API_URL;
 
   if (configuredUrl) {
     return configuredUrl;

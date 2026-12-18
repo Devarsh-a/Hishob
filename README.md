@@ -2,6 +2,20 @@
 
 Personal budget tracker.
 
+## Install dependencies
+
+Use Node.js 24 LTS. Run the following from the repository root in the
+same operating system where you plan to run Hishob (Windows PowerShell
+for a Windows MongoDB service).
+
+```sh
+npm ci
+npm ci --prefix client
+```
+
+The Vite client uses port 3000 and writes to `client/build` for Electron.
+Only public client settings should use the `REACT_APP_` prefix.
+
 ## Scripts
 
 | Command | Description |

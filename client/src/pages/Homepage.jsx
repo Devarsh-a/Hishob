@@ -11,12 +11,14 @@ import {
     DeleteOutlined,
     AppstoreOutlined,
     BarChartOutlined,
+    PieChartOutlined,
     ArrowUpOutlined,
     ArrowDownOutlined,
     CalendarOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import moment from 'moment';
+import ExpenseDashboard from '../components/ExpenseDashboard';
 import Analytics from '../components/Analytics';
 
 const { RangePicker } = DatePicker;
@@ -72,6 +74,7 @@ const TransactionForm = ({ editable, onSubmit }) => {
                 <Select size="large">
                     <Select.Option value="Income">Income</Select.Option>
                     <Select.Option value="Expense">Expense</Select.Option>
+                    <Select.Option value="EMI">EMI</Select.Option>
                 </Select>
             </Form.Item>
             <Form.Item label="Category" name="category" rules={[{ required: true, message: 'Category is Required' }]}>
@@ -114,6 +117,7 @@ const Homepage = ({ theme, toggleTheme }) => {
 
     const totalAmount = allts.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
     const incomeCount = allts.filter((transaction) => transaction.type === 'Income').length;
+    const emiCount = allts.filter((transaction) => transaction.type === 'EMI').length;
     const expenseCount = allts.filter((transaction) => transaction.type === 'Expense').length;
     const currentTimeView = timeViews.find((item) => item.value === frequency);
 
@@ -345,6 +349,7 @@ const Homepage = ({ theme, toggleTheme }) => {
                         <Select.Option value="ALL">All</Select.Option>
                         <Select.Option value="Income">Income</Select.Option>
                         <Select.Option value="Expense">Expense</Select.Option>
+                        <Select.Option value="EMI">EMI</Select.Option>
                     </Select>
                 </div>
                 <div className="filter-group">
@@ -352,6 +357,7 @@ const Homepage = ({ theme, toggleTheme }) => {
                     <div className="filter-summary">
                         <span>Income entries: {incomeCount}</span>
                         <span>Expense entries: {expenseCount}</span>
+                        <span>EMI entries: {emiCount}</span>
                     </div>
                 </div>
                 <div className="filter-group filter-group--actions">
@@ -388,6 +394,15 @@ const Homepage = ({ theme, toggleTheme }) => {
                         >
                             <BarChartOutlined />
                         </button>
+                        <button
+                            type="button"
+                            className={`app-icon-switcher__button ${viewdata === 'expenses' ? 'app-icon-switcher__button--active' : ''}`}
+                            onClick={() => setviewdata('expenses')}
+                            title="Expense dashboard"
+                            aria-label="Expense dashboard"
+                        >
+                            <PieChartOutlined />
+                        </button>
                     </div>
                     <button className="btn app-btn auth-card__submit" onClick={() => setShowModal(true)}>
                         Add transaction
@@ -396,7 +411,8 @@ const Homepage = ({ theme, toggleTheme }) => {
             </div>
 
             <div className="content-card">
-                {viewdata === 'table' ?
+                {viewdata === 'expenses' ? <ExpenseDashboard transactions={allts} />
+                    : viewdata === 'table' ?
                     <Table
                         columns={column}
                         dataSource={allts}

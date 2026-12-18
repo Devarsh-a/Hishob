@@ -1,3 +1,4 @@
+import { isExpense } from '../expenses';
 import React, { useState, useEffect, useMemo } from 'react';
 import { message, Table, Select } from 'antd';
 import { BarChartOutlined, CalendarOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
@@ -75,7 +76,7 @@ const History = ({ theme, toggleTheme }) => {
             ? allts.filter((t) => moment(t.date).format('YYYY') === selectedYear)
             : allts;
         const income = filtered.filter((t) => t.type === 'Income').reduce((s, t) => s + Number(t.amount || 0), 0);
-        const expense = filtered.filter((t) => t.type === 'Expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+        const expense = filtered.filter(isExpense).reduce((s, t) => s + Number(t.amount || 0), 0);
         return { income, expense, net: income - expense, count: filtered.length };
     }, [allts, selectedYear]);
 
@@ -233,7 +234,7 @@ const History = ({ theme, toggleTheme }) => {
                         <ArrowDownOutlined style={{ color: '#dc2626' }} />
                     </span>
                     <div>
-                        <small>Total Expense</small>
+                        <small>Total expenses incl. EMI</small>
                         <strong>{formatCurrency(totals.expense)}</strong>
                     </div>
                 </div>

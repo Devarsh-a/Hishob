@@ -1,6 +1,7 @@
 const transaction_model = require("../models/transaction_model");
 const moment = require('moment');
 
+const transactionTypes = ['Income', 'Expense', 'EMI'];
 const expenseCategories = ['Food', 'Entertainment', 'Travel', 'Utilities', 'Groceries', 'Products', 'Savings'];
 const incomeCategories = ['Salary', 'Dividend', 'Gift'];
 
@@ -21,8 +22,8 @@ const validateTransactionPayload = (payload) => {
         return 'Amount must be a valid number greater than 0.';
     }
 
-    if (!['Income', 'Expense'].includes(payload.type)) {
-        return 'Type must be either Income or Expense.';
+    if (!transactionTypes.includes(payload.type)) {
+        return 'Type must be Income, Expense, or EMI.';
     }
 
     const allowedCategories = payload.type === 'Income' ? incomeCategories : expenseCategories;
@@ -208,11 +209,11 @@ const importts = async (req, res) => {
                 errors.push({ index: i, reason: 'Missing or invalid required fields (amount, type, category, date).' });
                 continue;
             }
-            if (!['Income', 'Expense'].includes(t.type)) {
-                errors.push({ index: i, reason: 'Type must be Income or Expense.' });
+            if (!transactionTypes.includes(t.type)) {
+                errors.push({ index: i, reason: 'Type must be Income, Expense, or EMI.' });
                 continue;
             }
-            if (!validCategories.includes(t.category)) {
+            if (!(t.type === 'EMI' ? expenseCategories : validCategories).includes(t.category)) {
                 errors.push({ index: i, reason: `Invalid category "${t.category}".` });
                 continue;
             }

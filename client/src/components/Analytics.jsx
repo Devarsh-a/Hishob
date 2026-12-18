@@ -1,3 +1,4 @@
+import { isExpense } from '../expenses';
 import React, { useEffect, useState } from 'react';
 import moment from 'moment';
 import { Progress } from 'antd';
@@ -45,7 +46,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
 
     const num_trs = allts.length;
     const num_inc = allts.filter((transaction) => transaction.type === 'Income');
-    const num_exp = allts.filter((transaction) => transaction.type === 'Expense');
+    const num_exp = allts.filter(isExpense);
     const inc_perc = (num_inc.length / num_trs) * 100;
     const exp_perc = (num_exp.length / num_trs) * 100;
 
@@ -53,9 +54,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
         (trs) => trs.type === "Income"
     ).reduce((acc, trs) => acc + Number(trs.amount || 0), 0)
 
-    const exp_turn = allts.filter(
-        (trs) => trs.type !== "Income"
-    ).reduce((acc, trs) => acc + Number(trs.amount || 0), 0)
+    const exp_turn = num_exp.reduce((acc, trs) => acc + Number(trs.amount || 0), 0)
 
     const total_turn = inc_turn - exp_turn;
     const total_flow = inc_turn + exp_turn;
@@ -64,7 +63,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
     const expt_perc = total_flow ? (exp_turn / total_flow) * 100 : 0;
 
     const selectedCategories = mode === 'Income' ? incomeCategories : expenseCategories;
-    const selectedTransactions = allts.filter((trs) => trs.type === mode);
+    const selectedTransactions = mode === 'Income' ? num_inc : num_exp;
     const selectedTurnover = mode === 'Income' ? inc_turn : exp_turn;
     const selectedPercent = mode === 'Income' ? inct_perc : expt_perc;
     const selectedEntryCount = mode === 'Income' ? num_inc.length : num_exp.length;
@@ -110,7 +109,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                     <div className="analytics-card__body">
                         <div className="analytics-metrics">
                             <h5 className='text-success'>Income Transactions: {num_inc.length}</h5>
-                            <h5 className='text-danger'>Expense Transactions: {num_exp.length}</h5>
+                            <h5 className='text-danger'>Expenses incl. EMI: {num_exp.length}</h5>
                         </div>
                         <div className="analytics-progress-row">
                             <Progress type='circle' strokeColor={'#16a34a'} className='mx-2' percent={Number(inc_perc.toFixed(0))} />
@@ -129,7 +128,7 @@ const Analytics = ({ allts, initialChartView = 'progress', theme }) => {
                     <div className="analytics-card__body">
                         <div className="analytics-metrics">
                             <h5 className='text-success'>Income: {formatCurrency(inc_turn)}</h5>
-                            <h5 className='text-danger'>Expense: {formatCurrency(exp_turn)}</h5>
+                            <h5 className='text-danger'>Expenses incl. EMI: {formatCurrency(exp_turn)}</h5>
                         </div>
                         <div className="analytics-progress-row">
                             <Progress type='circle' strokeColor={'#16a34a'} className='mx-2' percent={Number(inct_perc.toFixed(0))} />
